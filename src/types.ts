@@ -1,4 +1,5 @@
 export type NavTab =
+  | "home"
   | "profile"
   | "sandbox"
   | "shallowpink"
@@ -9,39 +10,19 @@ export type NavTab =
 
 export type GameTab = "play" | "active games";
 
-export type GameMode = "pvp" | "shallowpink" | "sandbox";
-
-export type Status =
-  | "move ok"
-  | "check"
-  | "checkmate"
-  | "draw"
-  | "insufficient material"
-  | "three-fold repetition"
-  | "fifty-move rule";
-
-export type TabProps = {
-  activeTab: NavTab;
-  setActiveTab(t: NavTab): void;
-};
-
 export type Color = "white" | "black";
 
-type SubmitMoveArgs = {
-  move: string;
-  fen: string;
-  states: Map<number, number>;
-  status: string;
-};
+export type Difficulty = "easy" | "medium" | "hard" | "max";
 
-export type SubmitMove = (args: SubmitMoveArgs) => Promise<void>;
+/** Squares as shallowpink reports them: [x, y], x = file (a=0), y = 0 at rank 8. */
+export type LastMove = {
+  orig: number[];
+  dest: number[];
+};
 
 export type ShallowpinkData = {
   fen: string;
   states: Map<number, number>;
-
-  // engine / search
-  table: Map<bigint, Map<string, number>>;
   move_hist: string[];
   status: string;
 
@@ -49,21 +30,17 @@ export type ShallowpinkData = {
   // looks redundant, but perspective and currentTeam are separately maintained
   perspective: Color;
   currentTeam: Color;
-
-  // I would like to consolidate theses fields too,
-  // but neither of these are returned by the api
-  // lastOrig: number[];
-  // lastDest: number[];
+  lastMove: LastMove | null;
 };
 
 export const InitShallowpinkState = (): ShallowpinkData => ({
   fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
   states: new Map(),
-  table: new Map(),
   move_hist: [],
   status: "",
   perspective: "white",
   currentTeam: "white",
+  lastMove: null,
 });
 
 export type UserData = {
@@ -71,14 +48,6 @@ export type UserData = {
   wins: number;
   draws: number;
   losses: number;
-};
-
-export type MoveData = {
-  id: number;
-  user_id: number;
-  game_id: number;
-  movestr: string;
-  fen: string;
 };
 
 export type GameData = {
@@ -94,18 +63,17 @@ export type GameData = {
   states: Map<number, number>;
   status: string;
   move_hist: string[];
+  is_active?: boolean;
+  result?: string | null;
+
+  // client-only
+  lastMove?: LastMove | null;
 };
 
 export type InvitationData = {
   id: number;
   white_username: string;
   black_username: string;
-};
-
-export type Square = {
-  notation: string;
-  x: number;
-  y: number;
 };
 
 export type LoginSignupError = {
