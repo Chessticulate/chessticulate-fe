@@ -1,12 +1,12 @@
 {
   "name": "chessticulate-fe",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint": "eslint .",
     "format": "npx prettier --check ./"
   },
   "dependencies": {
