@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { deleteCookie } from "cookies-next";
+import PixelButton from "@/components/ui/PixelButton";
 
-export default function LogoutButton() {
+export default function LogoutButton({ block = false }: { block?: boolean }) {
   const router = useRouter();
 
   const handleLogout = async () => {
@@ -13,8 +14,8 @@ export default function LogoutButton() {
   };
 
   return (
-    <button className="whitespace-nowrap" onClick={handleLogout}>
+    <PixelButton variant="ghost" size="sm" block={block} onClick={handleLogout}>
       Log out
-    </button>
+    </PixelButton>
   );
 }

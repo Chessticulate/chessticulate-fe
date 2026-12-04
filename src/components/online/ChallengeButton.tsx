@@ -2,6 +2,7 @@
 
 import { getCookie } from "cookies-next";
 import { ChallengeData } from "@/types";
+import PixelButton from "@/components/ui/PixelButton";
 
 type Props = {
   activeChallenge: ChallengeData | null;
@@ -65,13 +66,13 @@ export default function ChallengeButton({
   };
 
   return (
-    <button
+    <PixelButton
+      variant={activeChallenge ? "ghost" : "primary"}
+      size="lg"
+      block
       onClick={activeChallenge ? cancelChallenge : createChallenge}
-      className="hover:bg-outline hover:text-background flex border-2 border-outline rounded-md bg-foreground p-2 md:mt-0 lg:mt-0 md:ml-4 lg:ml-4 w-full md:w-[200px] lg:w-[300px]"
     >
-      <p className="text-center text-xl w-full whitespace-nowrap pl-5 pr-5">
-        {activeChallenge ? "Cancel Challenge" : "Create Challenge"}
-      </p>
-    </button>
+      {activeChallenge ? "Cancel challenge" : "Create challenge"}
+    </PixelButton>
   );
 }

@@ -2,9 +2,14 @@
 
 import { GameData, GameTab, ChallengeData, NavTab } from "@/types";
 import { getCookie } from "cookies-next";
+import { sfx } from "@/lib/sound";
+import Blink from "@/components/ui/Blink";
+import PixelIcon from "@/components/ui/PixelIcon";
 
 type Props = {
   challenge: ChallengeData;
+  /** the user's own open challenge: shown as waiting, can't be accepted */
+  own?: boolean;
   setGame: React.Dispatch<React.SetStateAction<GameData | null>>;
   setGameTab(t: GameTab): void;
   setActiveTab(t: NavTab): void;
@@ -12,6 +17,7 @@ type Props = {
 
 export default function Challenge({
   challenge,
+  own = false,
   setGame,
   setActiveTab,
   setGameTab,
@@ -70,14 +76,37 @@ export default function Challenge({
     }
   };
 
+  const base =
+    "flex w-full items-center justify-between gap-3 border-2 px-3 py-3 text-left text-xl";
+
+  if (own) {
+    return (
+      <div className={`${base} border-yellow/70 bg-surface-2`}>
+        <span className="truncate text-yellow">{username} (you)</span>
+        <span className="shrink-0 font-pixel text-px-xs uppercase text-muted">
+          Waiting<Blink>...</Blink>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <button
+      type="button"
       onClick={() => {
+        sfx.blip();
         acceptChallenge();
       }}
-      className="flex justify-around pl-10 pr-10 pt-2 pb-2 border-2 rounded-md border-outline mt-2 mb-4 hover:bg-outline hover:text-foreground hover:scale-105 transition"
+      className={`${base} border-line bg-surface transition-colors hover:border-pink hover:bg-surface-2`}
+      aria-label={`Accept challenge from ${username}`}
     >
-      <div className="p-1">Challenge {username}</div>
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="font-pixel text-px-xs text-pink">2P</span>
+        <span className="truncate">{username}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-2 font-pixel text-px-xs uppercase text-cyan">
+        Fight! <PixelIcon name="arrow" className="h-2.5 w-2.5" />
+      </span>
     </button>
   );
 }

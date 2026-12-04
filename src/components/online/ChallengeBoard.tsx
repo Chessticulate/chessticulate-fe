@@ -1,10 +1,13 @@
 "use client";
 
-import Challenge from "@/components/ChallengeRow";
-import ChallengeButton from "@/components/ChallengeButton";
+import Challenge from "@/components/online/ChallengeRow";
+import ChallengeButton from "@/components/online/ChallengeButton";
+import Panel from "@/components/ui/Panel";
+import Pager from "@/components/ui/Pager";
+import EmptyState from "@/components/ui/EmptyState";
 import { ChallengeData, GameData, GameTab, NavTab, Jwt } from "@/types";
 import { getCookie } from "cookies-next";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { jwtDecode } from "jwt-decode";
 
 type Props = {
@@ -42,8 +45,8 @@ export default function ChallengeBoard({
     return [activeChallenge, ...withoutActive].slice(0, PAGE_SIZE);
   })();
 
-  const prevPage = () => setChallengeSkip((p) => Math.max(0, p - 5));
-  const nextPage = () => setChallengeSkip((p) => p + 5);
+  const prevPage = () => setChallengeSkip((p) => Math.max(0, p - PAGE_SIZE));
+  const nextPage = () => setChallengeSkip((p) => p + PAGE_SIZE);
 
   const canNext = (challenges?.length ?? 0) === PAGE_SIZE;
 
@@ -80,65 +83,50 @@ export default function ChallengeBoard({
     })();
   }, [token, setActiveChallenge]);
 
-  const renderContent = () => {
-    return (
-      <>
-        <div
-          className="
-          fixed
-          left-1/2
-          top-[15%]
-          -translate-x-1/2
-          flex flex-col items-center gap-3 sm:gap-2
-          whitespace-nowrap
-        "
-        >
-          {challenges && challenges.length > 0 ? (
-            challengeList.map((challenge) => (
-              <Challenge
-                key={challenge.id}
-                challenge={challenge}
-                setGame={setCurrentGame}
-                setActiveTab={setActiveTab}
-                setGameTab={setGameTab}
-              />
-            ))
-          ) : (
-            <div>No Active Challenges</div>
-          )}
-        </div>
-        <div
-          className="
-          fixed
-          left-1/2
-          top-[80%] md:top-[65%]
-          -translate-x-1/2
-        "
-        >
-          <div className="flex mt-2 items-center justify-center gap-3 pb-5">
-            <button
-              onClick={prevPage}
-              disabled={challengeSkip === 0}
-              className="px-3 py-1 font-bold text-2xl disabled:opacity-50"
-            >
-              &lt;
-            </button>
-            <button
-              onClick={nextPage}
-              disabled={!canNext}
-              className="px-3 py-1 font-bold text-2xl disabled:opacity-50"
-            >
-              &gt;
-            </button>
-          </div>
-          <ChallengeButton
-            activeChallenge={activeChallenge}
-            setActiveChallenge={setActiveChallenge}
-          />
-        </div>
-      </>
-    );
-  };
+  const isOwn = (c: ChallengeData) => activeChallenge?.id === c.id;
 
-  return <div>{renderContent()}</div>;
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-3 py-4 sm:px-4">
+      <div className="text-center">
+        <h1 className="font-pixel text-px-base uppercase text-pink glow-pink sm:text-px-lg">
+          Online lobby
+        </h1>
+        <p className="mt-2 text-xl text-muted">
+          Pick a challenger, or post your own and wait for a rival.
+        </p>
+      </div>
+
+      <ChallengeButton
+        activeChallenge={activeChallenge}
+        setActiveChallenge={setActiveChallenge}
+      />
+
+      <Panel title="Open challenges" bodyClassName="flex flex-col gap-3 p-3">
+        {challenges && challenges.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {challengeList.map((challenge) => (
+              <li key={challenge.id}>
+                <Challenge
+                  challenge={challenge}
+                  own={isOwn(challenge)}
+                  setGame={setCurrentGame}
+                  setActiveTab={setActiveTab}
+                  setGameTab={setGameTab}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState>No open challenges. Be the first!</EmptyState>
+        )}
+        <Pager
+          page={challengeSkip / PAGE_SIZE + 1}
+          canPrev={challengeSkip > 0}
+          canNext={canNext}
+          onPrev={prevPage}
+          onNext={nextPage}
+        />
+      </Panel>
+    </div>
+  );
 }

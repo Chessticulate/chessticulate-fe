@@ -1,17 +1,20 @@
 "use client";
-import Home from "@/components/Home";
+
 import { useState } from "react";
-import { BannerWithMenu } from "@/components/Banner";
+import Dashboard from "@/components/Dashboard";
+import SiteHeader from "@/components/layout/SiteHeader";
 import { NavTab } from "@/types";
 
 export default function Page() {
-  const [activeTab, setActiveTab] = useState<NavTab>("sandbox");
+  const [activeTab, setActiveTab] = useState<NavTab>("home");
 
   return (
     <>
-      <BannerWithMenu activeTab={activeTab} setActiveTab={setActiveTab} />
-      <main className="flex justify-center overflow-hidden">
-        <Home activeTab={activeTab} setActiveTab={setActiveTab} />
+      <SiteHeader nav={{ activeTab, setActiveTab }} />
+      <main className="flex justify-center">
+        <div className="w-full">
+          <Dashboard activeTab={activeTab} setActiveTab={setActiveTab} />
+        </div>
       </main>
     </>
   );

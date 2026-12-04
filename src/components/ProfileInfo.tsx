@@ -2,21 +2,36 @@
 
 import { useEffect, useState } from "react";
 import { UserData } from "@/types";
-import { getCookie } from "cookies-next";
+import Panel from "@/components/ui/Panel";
 
-export default function ProfileInfo() {
+type Props = {
+  token: string;
+};
+
+function Stat({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 border-2 border-line bg-bg px-2 py-4">
+      <span className="font-pixel text-px-xs uppercase text-muted">
+        {label}
+      </span>
+      <span className={`font-pixel text-px-lg sm:text-px-xl ${tone}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export default function ProfileInfo({ token }: Props) {
   const [info, setInfo] = useState<UserData | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const token = getCookie("token") as string;
-    if (token) {
-      setToken(token);
-      setIsLoading(true);
-    }
-  }, []);
 
   useEffect(() => {
     if (!token) {
@@ -51,39 +66,46 @@ export default function ProfileInfo() {
       } catch (error) {
         setError("failed to load profile information");
         console.error("There was a problem fetching user data:", error);
-      } finally {
-        setIsLoading(false);
       }
     })();
   }, [token]);
 
-  if (error) {
-    return (
-      <div className="p-5">
-        <em>Error: {error}</em>
-      </div>
-    );
-  } else if (isLoading) {
-    return (
-      <div className="p-5">
-        <em>Loading profile...</em>
-      </div>
-    );
-  } else if (info) {
-    return (
-      <div className="p-5">
-        <h2>{info.name}</h2>
-        <ul>
-          <li>Games Played: {info.wins + info.draws + info.losses}</li>
-          <li>Wins: {info.wins}</li>
-          <li>Draws: {info.draws}</li>
-          <li>Losses: {info.losses}</li>
-        </ul>
-      </div>
-    );
-  } else {
-    return (
-      <h2 className="p-5">Login or create an account to play other users!</h2>
-    );
-  }
+  const played = info ? info.wins + info.draws + info.losses : 0;
+  const pad = (n: number) => String(n).padStart(3, "0");
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-4">
+      <Panel title="Player data" accent="yellow" bodyClassName="p-4">
+        {error ? (
+          <p className="text-xl text-danger">Error: {error}</p>
+        ) : !info ? (
+          <p className="text-xl text-muted">Loading profile...</p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h1 className="font-pixel text-px-base uppercase text-pink glow-pink sm:text-px-lg">
+                {info.name}
+              </h1>
+              <span className="font-pixel text-px-xs uppercase text-muted">
+                Games played {pad(played)}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <Stat label="Wins" value={pad(info.wins)} tone="text-success" />
+              <Stat label="Draws" value={pad(info.draws)} tone="text-cyan" />
+              <Stat
+                label="Losses"
+                value={pad(info.losses)}
+                tone="text-danger"
+              />
+            </div>
+            <p className="font-pixel text-px-xs uppercase text-yellow">
+              Win rate{" "}
+              {played ? `${Math.round((info.wins / played) * 100)}%` : "--"}
+            </p>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
 }
