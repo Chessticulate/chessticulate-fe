@@ -25,22 +25,11 @@ import PixelButton from "@/components/ui/PixelButton";
 import PixelIcon from "@/components/ui/PixelIcon";
 import Panel from "@/components/ui/Panel";
 import Blink from "@/components/ui/Blink";
+import { prewarmEngine, requestMove, SearchInfo } from "@/lib/engineWorker";
 
 const LEVELS = ["easy", "medium", "hard", "max"] as const;
 
-/**
- * Worker protocol (see workers/shallowpink-worker.js):
- *   request:  { fenStr, states, book, level }
- *   response: { move, info? } | { info } (progress, optional) | { error }
- */
-export type SearchInfo = {
-  depth?: number;
-  score?: number;
-  nodes?: number;
-  timeMs?: number;
-};
-
-type WorkerReply = { move?: string; info?: SearchInfo; error?: string };
+// The engine runs in a long-lived web worker; see src/lib/engineWorker.ts.
 
 type Props = {
   game: ShallowpinkData;
@@ -49,7 +38,9 @@ type Props = {
   book: Uint8Array | null | undefined;
 };
 
-function formatInfo(info: SearchInfo) {
+// score/mate come from the engine (the CPU's point of view); show them from white's
+function formatInfo(info: SearchInfo, cpu: Color) {
+  if (info.book) return "book move";
   const parts: string[] = [];
   if (info.depth !== undefined) parts.push(`depth ${info.depth}`);
   if (info.nodes !== undefined)
@@ -58,10 +49,14 @@ function formatInfo(info: SearchInfo) {
         ? `${(info.nodes / 1000).toFixed(info.nodes >= 100000 ? 0 : 1)}k nodes`
         : `${info.nodes} nodes`,
     );
-  if (info.score !== undefined)
-    parts.push(
-      `eval ${info.score > 0 ? "+" : ""}${(info.score / 100).toFixed(2)}`,
-    );
+  const sign = cpu === "white" ? 1 : -1;
+  if (info.mate !== undefined && info.mate !== null) {
+    const m = info.mate * sign;
+    parts.push(`mate ${m > 0 ? "+" : "-"}${Math.abs(m)}`);
+  } else if (info.score !== undefined) {
+    const s = info.score * sign;
+    parts.push(`eval ${s > 0 ? "+" : ""}${(s / 100).toFixed(2)}`);
+  }
   if (info.timeMs !== undefined)
     parts.push(`${(info.timeMs / 1000).toFixed(1)}s`);
   return parts.join(" / ");
@@ -94,68 +89,47 @@ export default function CpuMode({ game, setGame, book }: Props) {
 
   useGameSounds(game.move_hist, summary, player);
 
+  // start the engine worker early so it's warmed up by the CPU's first move
+  useEffect(() => prewarmEngine(), []);
+
   // ask the worker for a move whenever it's the CPU's turn
   const { fen, states } = game;
   useEffect(() => {
     if (!cpuTurn || !bookReady) return;
 
-    const worker = new Worker(
-      new URL("../../../workers/shallowpink-worker.js", import.meta.url),
-    );
-    let finished = false;
-
-    worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
-      if (finished) return;
-      if (data.error) {
-        finished = true;
-        console.error("shallowpink worker error:", data.error);
-        setSearch({ fen, error: data.error });
-        worker.terminate();
-        return;
-      }
-      if (data.info && !data.move) {
-        // optional progress report
-        setSearch({ fen, info: data.info });
-        return;
-      }
-      if (!data.move) return;
-      finished = true;
-      worker.terminate();
-
-      const result = applyMove(fen, states, data.move);
-      if (!result) {
-        console.error(`shallowpink gave us a bad move: ${data.move}`);
-        setSearch({ fen, error: `bad move ${data.move}` });
-        return;
-      }
-      if (data.info) setSearch({ fen, info: data.info });
-      setGame((prev) =>
-        // ignore stale replies (board was reset / position changed meanwhile)
-        prev.fen !== fen
-          ? prev
-          : {
-              ...prev,
-              fen: result.fen,
-              states: result.states,
-              status: result.status,
-              move_hist: [...prev.move_hist, result.san],
-              lastMove: result.lastMove,
-            },
-      );
-    };
-    worker.onerror = (e) => {
-      if (finished) return;
-      finished = true;
-      console.error("shallowpink worker crashed:", e.message);
-      setSearch({ fen, error: e.message || "worker crashed" });
-    };
-
-    worker.postMessage({ fenStr: fen, states, book, level: difficulty });
-
-    return () => {
-      finished = true;
-      worker.terminate();
-    };
+    return requestMove({
+      fen,
+      states,
+      book,
+      level: difficulty,
+      onInfo: (info) => setSearch({ fen, info }),
+      onError: (error) => {
+        console.error("shallowpink worker error:", error);
+        setSearch({ fen, error });
+      },
+      onMove: (move, info) => {
+        const result = applyMove(fen, states, move);
+        if (!result) {
+          console.error(`shallowpink gave us a bad move: ${move}`);
+          setSearch({ fen, error: `bad move ${move}` });
+          return;
+        }
+        if (info) setSearch({ fen, info });
+        setGame((prev) =>
+          // ignore stale replies (board was reset / position changed meanwhile)
+          prev.fen !== fen
+            ? prev
+            : {
+                ...prev,
+                fen: result.fen,
+                states: result.states,
+                status: result.status,
+                move_hist: [...prev.move_hist, result.san],
+                lastMove: result.lastMove,
+              },
+        );
+      },
+    });
   }, [cpuTurn, bookReady, fen, states, book, difficulty, setGame, retry]);
 
   const onMove = (m: AppliedMove) =>
@@ -246,7 +220,7 @@ export default function CpuMode({ game, setGame, book }: Props) {
         CPU thinking<Blink>_</Blink>
         {currentSearch?.info && (
           <span className="ml-2 text-muted">
-            {formatInfo(currentSearch.info)}
+            {formatInfo(currentSearch.info, cpu)}
           </span>
         )}
       </span>

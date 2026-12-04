@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: DEV
     needs: [format, lint, build, check-version]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/arcade'
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
@@ -84,6 +84,20 @@ jobs:
         run: |
           VERSION=$(./scripts/get_version.sh)
           echo "VERSION=$VERSION" >> $GITHUB_ENV
+
+      # main → :v<version> + :latest with the latest engine release
+      # arcade → :arcade-<sha> + :arcade with the arcade engine prerelease
+      - name: Compute image tags
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "TAG_VERSIONED=v$VERSION" >> $GITHUB_ENV
+            echo "TAG_MOVING=latest" >> $GITHUB_ENV
+            echo "SHALLOWPINK_TAG=latest" >> $GITHUB_ENV
+          else
+            echo "TAG_VERSIONED=${GITHUB_REF_NAME}-${GITHUB_SHA::7}" >> $GITHUB_ENV
+            echo "TAG_MOVING=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+            echo "SHALLOWPINK_TAG=${GITHUB_REF_NAME}" >> $GITHUB_ENV
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -100,19 +114,21 @@ jobs:
         with:
           build-args: |
             NEXT_PUBLIC_CHESSTICULATE_API_URL=${{ vars.NEXT_PUBLIC_CHESSTICULATE_API_URL }}
+            SHALLOWPINK_TAG=${{ env.SHALLOWPINK_TAG }}
           push: true
           platforms: linux/amd64
           tags: |
-            ghcr.io/chessticulate/chessticulate-fe-linux-amd64:v${{ env.VERSION }}
-            ghcr.io/chessticulate/chessticulate-fe-linux-amd64:latest
+            ghcr.io/chessticulate/chessticulate-fe-linux-amd64:${{ env.TAG_VERSIONED }}
+            ghcr.io/chessticulate/chessticulate-fe-linux-amd64:${{ env.TAG_MOVING }}
 
       - name: Build and push arm64 image
         uses: docker/build-push-action@v6
         with:
           build-args: |
             NEXT_PUBLIC_CHESSTICULATE_API_URL=${{ vars.NEXT_PUBLIC_CHESSTICULATE_API_URL }}
+            SHALLOWPINK_TAG=${{ env.SHALLOWPINK_TAG }}
           push: true
           platforms: linux/arm64/v8
           tags: |
-            ghcr.io/chessticulate/chessticulate-fe-linux-arm64v8:v${{ env.VERSION }}
-            ghcr.io/chessticulate/chessticulate-fe-linux-arm64v8:latest
+            ghcr.io/chessticulate/chessticulate-fe-linux-arm64v8:${{ env.TAG_VERSIONED }}
+            ghcr.io/chessticulate/chessticulate-fe-linux-arm64v8:${{ env.TAG_MOVING }}
