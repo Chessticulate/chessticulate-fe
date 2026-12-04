@@ -7,7 +7,9 @@ import { jwtDecode } from "jwt-decode";
 import { useRouter, usePathname } from "next/navigation";
 import { useState, ChangeEvent, FormEvent } from "react";
 import { LoginSignupError } from "@/types";
-import emailRegex from "../utils/emailRegex";
+import emailRegex from "@/utils/emailRegex";
+import PixelButton from "@/components/ui/PixelButton";
+import Blink from "@/components/ui/Blink";
 
 async function checkExists(key: string, value: string): Promise<boolean> {
   const response = await fetch(
@@ -30,6 +32,7 @@ export default function LoginSignup() {
   const pathname = usePathname();
 
   const [showPageError, setShowPageError] = useState(false);
+  const [formMessage, setFormMessage] = useState<string | null>(null);
   const pageError = () => {
     setShowPageError(true);
     window.setTimeout(() => {
@@ -146,20 +149,21 @@ export default function LoginSignup() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setFormMessage(null);
 
     if (
       unameErrors.some((err) => err.show) ||
       emailErrors.some((err) => err.show) ||
       pswdErrors.some((err) => err.show)
     ) {
-      alert("must correct input errors before submitting");
+      setFormMessage("Fix the highlighted fields before submitting.");
       return;
     }
 
     try {
       if (pathname === "/signup") {
         if (uname === "" || pswd === "" || email === "") {
-          alert("you have empty inputs!");
+          setFormMessage("Fill in every field first.");
           return;
         }
         const signupResponse = await fetch(
@@ -185,7 +189,7 @@ export default function LoginSignup() {
       }
 
       if (uname === "" || pswd === "") {
-        alert("you have empty inputs!");
+        setFormMessage("Fill in every field first.");
         return;
       }
       const loginResponse = await fetch(
@@ -229,65 +233,97 @@ export default function LoginSignup() {
     }
   };
 
+  const isLogin = pathname === "/login";
+
   return (
-    <div className="flex justify-center w-screen">
-      <div className="text-center">
-        <div className="text-2xl pb-3">
-          {pathname === "/login" ? <h1>Log In:</h1> : <h1>Sign Up:</h1>}
-        </div>
-        <form onSubmit={handleSubmit} className="space-y-1">
-          <LoginSignupInput
-            inputHint="username"
-            inputValue={uname}
-            handleValueChange={handleUnameChange}
-            errors={unameErrors}
-          />
-          {pathname === "/login" ? (
-            <></>
-          ) : (
-            <LoginSignupInput
-              inputHint="email"
-              inputValue={email}
-              handleValueChange={handleEmailChange}
-              errors={emailErrors}
-            />
-          )}
-          <LoginSignupInput
-            inputHint="password"
-            inputValue={pswd}
-            handleValueChange={handlePswdChange}
-            errors={pswdErrors}
-          />
-          <button
-            type="submit"
-            className="w-full mt-4 px-4 py-2 bg-blue-600 text-white rounded-md"
-          >
-            Submit
-          </button>
-          <div
-            className={`w-full mt-4 px-4 py-2 bg-red-600 text-white rounded-md ${showPageError ? "block" : "hidden"}`}
-          >
-            <p>Something broke... try again later</p>
-          </div>
-          <div className="flex flex-col items-center pt-6">
-            {pathname === "/signup" ? (
-              <>
-                <p className="text-white">Already have an account?</p>
-                <Link href="/login" passHref className="text-blue-500">
-                  Log in
-                </Link>
-              </>
-            ) : (
-              <>
-                <p className="text-white">Don&apos;t have an account?</p>
-                <Link href="/signup" passHref className="text-blue-500">
-                  Sign up
-                </Link>
-              </>
-            )}
-          </div>
-        </form>
+    <div className="w-full max-w-md">
+      <div className="mb-6 text-center">
+        <p className="font-pixel text-px-xs uppercase text-cyan">
+          {isLogin ? "Player select" : "New challenger"}
+        </p>
+        <h1 className="mt-3 font-pixel text-px-lg uppercase text-pink glow-pink sm:text-px-xl">
+          {isLogin ? "Log in" : "Sign up"}
+        </h1>
+        {!isLogin && (
+          <p className="mt-3 font-pixel text-px-xs uppercase text-yellow">
+            Enter your name<Blink>_</Blink>
+          </p>
+        )}
       </div>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-4 border-2 border-line bg-surface/95 p-5 shadow-pixel sm:p-6"
+      >
+        <LoginSignupInput
+          inputHint="username"
+          inputValue={uname}
+          handleValueChange={handleUnameChange}
+          errors={unameErrors}
+          autoComplete="username"
+        />
+        {!isLogin && (
+          <LoginSignupInput
+            inputHint="email"
+            inputValue={email}
+            handleValueChange={handleEmailChange}
+            errors={emailErrors}
+            autoComplete="email"
+          />
+        )}
+        <LoginSignupInput
+          inputHint="password"
+          inputValue={pswd}
+          handleValueChange={handlePswdChange}
+          errors={pswdErrors}
+          autoComplete={isLogin ? "current-password" : "new-password"}
+        />
+
+        {formMessage && (
+          <p
+            role="alert"
+            className="border-2 border-danger bg-danger/10 px-3 py-2 text-xl text-danger"
+          >
+            {formMessage}
+          </p>
+        )}
+        {showPageError && (
+          <p
+            role="alert"
+            className="border-2 border-danger bg-danger/10 px-3 py-2 text-xl text-danger"
+          >
+            Something broke... try again later
+          </p>
+        )}
+
+        <PixelButton type="submit" variant="primary" size="lg" block>
+          {isLogin ? "Start" : "Create player"}
+        </PixelButton>
+
+        <div className="flex flex-col items-center gap-1 pt-2 text-xl">
+          {isLogin ? (
+            <>
+              <p className="text-muted">Don&apos;t have an account?</p>
+              <Link
+                href="/signup"
+                className="text-cyan underline-offset-4 hover:underline"
+              >
+                Sign up
+              </Link>
+            </>
+          ) : (
+            <>
+              <p className="text-muted">Already have an account?</p>
+              <Link
+                href="/login"
+                className="text-cyan underline-offset-4 hover:underline"
+              >
+                Log in
+              </Link>
+            </>
+          )}
+        </div>
+      </form>
     </div>
   );
 }

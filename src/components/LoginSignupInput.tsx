@@ -2,6 +2,7 @@
 
 import { ChangeEvent } from "react";
 import { LoginSignupError } from "@/types";
+import PixelInput from "@/components/ui/PixelInput";
 
 type ChangeHandler = (e: ChangeEvent<HTMLInputElement>) => void;
 
@@ -10,6 +11,7 @@ interface Props {
   inputValue: string;
   handleValueChange: ChangeHandler;
   errors: LoginSignupError[];
+  autoComplete?: string;
 }
 
 export default function LoginSignupInput({
@@ -17,30 +19,54 @@ export default function LoginSignupInput({
   inputValue,
   handleValueChange,
   errors,
+  autoComplete,
 }: Props) {
-  const listItems = errors.map((err) => (
-    <li className="flex items-center" key={err.message}>
-      <span
-        className={`mr-2 flex items-center justify-center h-5 w-5 rounded-full bg-slate-600 ${err.show ? "text-red-500" : "text-green-500"}`}
-      >
-        {err.show ? "✗" : "✓"}
-      </span>
-      {err.message}
-    </li>
-  ));
+  const hasErrors = errors.some((e) => e.show);
+  const id = `field-${inputHint}`;
 
   return (
-    <div className="pb-5">
-      <input
-        type={inputHint === "password" ? "password" : "text"}
+    <div>
+      <PixelInput
+        id={id}
+        label={inputHint}
+        type={
+          inputHint === "password"
+            ? "password"
+            : inputHint === "email"
+              ? "email"
+              : "text"
+        }
         placeholder={inputHint}
         value={inputValue}
         onChange={handleValueChange}
-        className="w-full placeholder:text-slate-600 text-black rounded-md h-8 pl-2"
+        invalid={hasErrors}
+        autoComplete={autoComplete}
+        aria-describedby={hasErrors ? `${id}-rules` : undefined}
       />
-      <div className={`${errors.some((e) => e.show) ? "block" : "hidden"}`}>
-        <ul className="mt-2 text-sm text-slate-400 space-y-1">{listItems}</ul>
-      </div>
+      {hasErrors && (
+        <ul id={`${id}-rules`} className="mt-2 space-y-0.5 text-lg">
+          {errors.map((err) => (
+            <li className="flex items-center gap-2" key={err.message}>
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center border-2 font-pixel text-[0.5rem] ${
+                  err.show
+                    ? "border-danger text-danger"
+                    : "border-success text-success"
+                }`}
+                aria-hidden="true"
+              >
+                {err.show ? "X" : "OK"}
+              </span>
+              <span className={err.show ? "text-ink" : "text-muted"}>
+                {err.message}
+                <span className="sr-only">
+                  {err.show ? " (not met)" : " (met)"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

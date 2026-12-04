@@ -1,11 +1,11 @@
 import LoginSignup from "@/components/LoginSignup";
-import { Banner } from "@/components/Banner";
+import SiteHeader from "@/components/layout/SiteHeader";
 
 export default function Login() {
   return (
     <>
-      <Banner />
-      <main className="flex justify-center pt-28">
+      <SiteHeader />
+      <main className="flex justify-center px-4 py-10 sm:py-16">
         <LoginSignup />
       </main>
     </>
