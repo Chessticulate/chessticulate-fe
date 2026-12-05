@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Dashboard from "@/components/Dashboard";
 import SiteHeader from "@/components/layout/SiteHeader";
+import SideNav from "@/components/layout/SideNav";
 import { NavTab } from "@/types";
 
 export default function Page() {
@@ -11,7 +12,8 @@ export default function Page() {
   return (
     <>
       <SiteHeader nav={{ activeTab, setActiveTab }} />
-      <main className="flex justify-center">
+      <SideNav activeTab={activeTab} setActiveTab={setActiveTab} />
+      <main className="flex justify-center xl:pl-56">
         <div className="w-full">
           <Dashboard activeTab={activeTab} setActiveTab={setActiveTab} />
         </div>

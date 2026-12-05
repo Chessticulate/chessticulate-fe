@@ -68,7 +68,7 @@ export default function HomeScreen({ loggedIn, setActiveTab }: Props) {
   );
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
+    <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-3xl xl:min-h-svh flex-col items-center justify-center gap-8 px-4 py-10 text-center">
       <div
         className="grid grid-cols-8 border-2 border-surface-2 shadow-[0_0_0_2px_rgb(var(--c-pink)/0.7),0_0_18px_rgb(var(--c-pink)/0.3)]"
         aria-hidden="true"

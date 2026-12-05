@@ -3,11 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { NavTab } from "@/types";
-import { decodeToken, useToken } from "@/lib/auth";
 import { sfx } from "@/lib/sound";
-import LogoutButton from "@/components/LogoutButton";
 import PixelIcon from "@/components/ui/PixelIcon";
-import { pixelButtonClass } from "@/components/ui/PixelButton";
+import AuthArea from "@/components/layout/AuthArea";
 import SettingsToggles from "@/components/layout/SettingsToggles";
 import { NAV_ITEMS } from "@/components/layout/navItems";
 
@@ -16,41 +14,10 @@ type NavProps = {
   setActiveTab(t: NavTab): void;
 };
 
-function AuthArea({ block = false }: { block?: boolean }) {
-  const token = useToken();
-  const user = decodeToken(token);
-
-  // unknown until hydrated: render nothing to avoid a flash
-  if (token === undefined) return null;
-
-  if (!token) {
-    return (
-      <div className={`flex gap-2 ${block ? "flex-col" : "items-center"}`}>
-        <Link href="/login" className={pixelButtonClass("ghost", "sm", block)}>
-          Log in
-        </Link>
-        <Link
-          href="/signup"
-          className={pixelButtonClass("primary", "sm", block)}
-        >
-          Sign up
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`flex gap-3 ${block ? "flex-col" : "items-center"}`}>
-      {user && (
-        <span className="truncate font-pixel text-px-xs uppercase text-yellow">
-          1P&nbsp;<span className="text-ink">{user.user_name}</span>
-        </span>
-      )}
-      <LogoutButton block={block} />
-    </div>
-  );
-}
-
+/**
+ * Top header. On pages with navigation it is hidden on wide screens (xl+),
+ * where SideNav takes over so the board gets the full viewport height.
+ */
 export default function SiteHeader({ nav }: { nav?: NavProps }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -61,7 +28,9 @@ export default function SiteHeader({ nav }: { nav?: NavProps }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b-2 border-line bg-bg/95 backdrop-blur-sm">
+    <header
+      className={`sticky top-0 z-40 border-b-2 border-line bg-bg/95 backdrop-blur-sm ${nav ? "xl:hidden" : ""}`}
+    >
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
         {nav && (
           <button
