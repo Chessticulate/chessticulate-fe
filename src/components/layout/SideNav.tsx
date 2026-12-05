@@ -33,9 +33,6 @@ export default function SideNav({ activeTab, setActiveTab }: Props) {
         <span className="font-pixel text-px-sm uppercase tracking-tight text-pink glow-pink">
           Chessticulate
         </span>
-        <span className="font-pixel text-[0.5rem] uppercase text-cyan">
-          Say it witcha chess!
-        </span>
       </Link>
 
       <nav aria-label="Main" className="flex-1 overflow-y-auto py-3">

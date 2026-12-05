@@ -92,9 +92,6 @@ export default function HomeScreen({ loggedIn, setActiveTab }: Props) {
           <br className="sm:hidden" />
           ticulate
         </h1>
-        <p className="mt-4 font-pixel text-px-xs uppercase text-cyan glow-cyan sm:text-px-sm">
-          Say it witcha chess!
-        </p>
       </div>
 
       <p className="font-pixel text-px-sm uppercase text-yellow glow-yellow sm:text-px-base">

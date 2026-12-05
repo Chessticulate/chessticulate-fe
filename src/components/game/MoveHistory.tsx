@@ -41,12 +41,12 @@ export default function MoveHistory({ moves, fen, className = "" }: Props) {
           {String(moves.length).padStart(3, "0")}
         </span>
       }
-      className={className}
-      bodyClassName="p-0"
+      className={`lg:flex lg:min-h-[9rem] lg:flex-1 lg:flex-col ${className}`}
+      bodyClassName="p-0 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
     >
       <div
         ref={scrollRef}
-        className="h-40 overflow-y-auto px-2 py-1 lg:h-64"
+        className="h-40 overflow-y-auto px-2 py-1 lg:h-auto lg:min-h-0 lg:flex-1"
         tabIndex={0}
         aria-label="Move history"
       >

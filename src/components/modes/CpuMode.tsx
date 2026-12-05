@@ -29,6 +29,12 @@ import { prewarmEngine, requestMove, SearchInfo } from "@/lib/engineWorker";
 
 const LEVELS = ["easy", "medium", "hard", "max"] as const;
 
+// Book moves and easy searches come back almost instantly, which feels abrupt.
+// Hold the CPU's move until at least this long after it started thinking
+// (a little random spread so it feels less mechanical).
+const MIN_THINK_MS = 500;
+const THINK_JITTER_MS = 400;
+
 // The engine runs in a long-lived web worker; see src/lib/engineWorker.ts.
 
 type Props = {
@@ -97,7 +103,11 @@ export default function CpuMode({ game, setGame, book }: Props) {
   useEffect(() => {
     if (!cpuTurn || !bookReady) return;
 
-    return requestMove({
+    const started = performance.now();
+    const minThink = MIN_THINK_MS + Math.random() * THINK_JITTER_MS;
+    let delayTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const cancel = requestMove({
       fen,
       states,
       book,
@@ -115,21 +125,30 @@ export default function CpuMode({ game, setGame, book }: Props) {
           return;
         }
         if (info) setSearch({ fen, info });
-        setGame((prev) =>
-          // ignore stale replies (board was reset / position changed meanwhile)
-          prev.fen !== fen
-            ? prev
-            : {
-                ...prev,
-                fen: result.fen,
-                states: result.states,
-                status: result.status,
-                move_hist: [...prev.move_hist, result.san],
-                lastMove: result.lastMove,
-              },
-        );
+        const play = () =>
+          setGame((prev) =>
+            // ignore stale replies (board was reset / position changed meanwhile)
+            prev.fen !== fen
+              ? prev
+              : {
+                  ...prev,
+                  fen: result.fen,
+                  states: result.states,
+                  status: result.status,
+                  move_hist: [...prev.move_hist, result.san],
+                  lastMove: result.lastMove,
+                },
+          );
+        const wait = minThink - (performance.now() - started);
+        if (wait > 0) delayTimer = setTimeout(play, wait);
+        else play();
       },
     });
+
+    return () => {
+      cancel();
+      if (delayTimer !== undefined) clearTimeout(delayTimer);
+    };
   }, [cpuTurn, bookReady, fen, states, book, difficulty, setGame, retry]);
 
   const onMove = (m: AppliedMove) =>

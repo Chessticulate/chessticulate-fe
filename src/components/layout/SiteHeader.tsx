@@ -53,9 +53,6 @@ export default function SiteHeader({ nav }: { nav?: NavProps }) {
           <span className="font-pixel text-px-sm uppercase tracking-tight text-pink glow-pink sm:text-px-lg">
             Chessticulate
           </span>
-          <span className="hidden font-pixel text-[0.5rem] uppercase text-cyan sm:block">
-            Say it witcha chess!
-          </span>
         </Link>
 
         <div className="ml-auto flex items-center gap-3">
